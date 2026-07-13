@@ -22,6 +22,25 @@ extern "C" {
 #define KSSPLAY_MUTE (1 << KSSPLAY_VOL_BITS)
 #define KSSPLAY_VOL_MASK ((1 << KSSPLAY_VOL_BITS) - 1)
 
+typedef struct tagKSSPLAY_PER_CH_OUT {
+  int16_t psg[3];
+  int16_t scc[5];
+  int16_t opll[15];
+  int16_t opl[15];
+  int16_t sng[4];
+  int16_t dac[2];
+} KSSPLAY_PER_CH_OUT;
+
+typedef struct tagKSSPLAY_PER_CH_WAVE {
+  int16_t psg[3][512];
+  int16_t scc[5][512];
+  int16_t opll[15][512];
+  int16_t opl[15][512];
+  int16_t sng[4][512];
+  int16_t dac[2][512];
+  int wave_idx;
+} KSSPLAY_PER_CH_WAVE;
+
 typedef struct tagKSSPLAY KSSPLAY;
 struct tagKSSPLAY {
   KSS *kss;
@@ -62,6 +81,9 @@ struct tagKSSPLAY {
   int opll_stereo;
 
   PSG_RateConv *psg_rconv;
+
+  // Custom extension: Wave buffer for FFT
+  struct tagKSSPLAY_PER_CH_WAVE ch_wave;
 };
 
 /**
@@ -91,14 +113,6 @@ struct tagKSSPLAY {
  * dac[0]: 1-bit DAC
  * dac[1]: SCC 8-bit DAC
  */
-typedef struct tagKSSPLAY_PER_CH_OUT {
-  int16_t psg[3];
-  int16_t scc[5];
-  int16_t opll[15];
-  int16_t opl[15];
-  int16_t sng[4];
-  int16_t dac[2];
-} KSSPLAY_PER_CH_OUT;
 
 enum { KSSPLAY_FADE_NONE = 0, KSSPLAY_FADE_OUT = 1, KSSPLAY_FADE_END = 2 };
 
@@ -168,8 +182,8 @@ uint8_t KSSPLAY_get_MGS_jump_count(KSSPLAY *kssplay);
 void KSSPLAY_write_memory(KSSPLAY *kssplay, uint32_t a, uint32_t d);
 void KSSPLAY_write_io(KSSPLAY *kssplay, uint32_t a, uint32_t d);
 
-/** 
- * Copy device's registers to a buffer. 
+/**
+ * Copy device's registers to a buffer.
  * @param buf - a pointer to a buffer that is larger than 256 bytes.
  * @returns number of bytes written.
  */
